@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
 
 
 class NumPlays(AnsibleMetric):
-    """ This class measures the number of plays in a playbook. """
+    """This class measures the number of plays in a playbook."""
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of plays.
 
         Example

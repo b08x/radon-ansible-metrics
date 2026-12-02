@@ -1,39 +1,29 @@
+"""Metric for counting ``file`` module invocations."""
+
+from __future__ import annotations
+
+import logging
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.utils import extract_task_module, normalize_module_name
+
+__all__ = ["NumFileModules"]
+
+logger = logging.getLogger(__name__)
 
 
 class NumFileModules(AnsibleMetric):
-    """ This class measures the occurrences of the file module in a playbook.
+    """Count occurrences of the ``file`` module in a playbook."""
 
-    The file module is used to manage files and their properties.
-    """
+    def count(self) -> int:
+        """Return the number of ``file`` module invocations.
 
-    def count(self):
-        """Return the file module occurrences.
-
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_file_modules import NumFileModules
-
-            playbook = '''
-            - name: Change file ownership, group and permissions
-              file:    # 1st occurrence
-                path: /etc/foo.conf
-                owner: foo
-                group: foo
-                mode: '0644'
-            '''
-
-            NumFileModules(playbook).count()
-
-            >> 1
-
-        Returns
-        -------
-        int
-            number of file module occurrences
-
+        Returns:
+            Number of ``file`` module occurrences.
         """
-        return sum(1 for task in self.tasks if task and 'file' in task)
+        return sum(
+            1
+            for task in self.tasks
+            if (mod := extract_task_module(task)) is not None
+            and normalize_module_name(mod) == "file"
+        )

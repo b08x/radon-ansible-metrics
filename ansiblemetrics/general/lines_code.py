@@ -1,11 +1,12 @@
+from __future__ import annotations
+
 from ansiblemetrics.lines_metric import LinesMetric
 
 
 class LinesCode(LinesMetric):
-    """ This class measures the number of executable lines of code in a playbook.
-    """
+    """This class measures the number of executable lines of code in a playbook."""
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of executable lines of code.
 
         Example
@@ -40,7 +41,12 @@ class LinesCode(LinesMetric):
         """
         loc = 0
         for line in self.yml.splitlines():
-            if line.strip() and line.strip() != '---' and line.strip() != '-' and not line.strip().startswith('#'):
+            if (
+                line.strip()
+                and line.strip() != "---"
+                and line.strip() != "-"
+                and not line.strip().startswith("#")
+            ):
                 loc += 1
 
         return loc

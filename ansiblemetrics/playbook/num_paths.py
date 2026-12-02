@@ -1,53 +1,43 @@
+"""Metric for counting ``path``, ``src``, and ``dest`` parameters."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
 from ansiblemetrics.ansible_modules import ANSIBLE_MODULES_LIST
+from ansiblemetrics.utils import extract_task_module, is_fqcn, normalize_module_name
+
+__all__ = ["NumPaths"]
+
+logger = logging.getLogger(__name__)
+
+_KNOWN_MODULES = frozenset(ANSIBLE_MODULES_LIST)
+_PATH_KEYS = frozenset(("path", "src", "dest"))
+
+
+def _is_known_or_fqcn(module_name: str) -> bool:
+    return is_fqcn(module_name) or normalize_module_name(module_name) in _KNOWN_MODULES
+
+
+def _task_path_count(task: dict[str, Any]) -> int:
+    module_name = extract_task_module(task)
+    if module_name is None or not _is_known_or_fqcn(module_name):
+        return 0
+    params = task.get(module_name)
+    if not isinstance(params, dict):
+        return 0
+    return len(_PATH_KEYS.intersection(params))
 
 
 class NumPaths(AnsibleMetric):
-    """ This class measures the number of paths in a playbook.
+    """Count ``path``, ``src``, and ``dest`` parameters across module tasks."""
 
-    Paths are identified by analyzing the parameters path, src, dest
-    """
+    def count(self) -> int:
+        """Return the number of path parameters.
 
-    def count(self):
-        """Return the number of paths.
-
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_paths import NumPaths
-
-            playbook = '''
-            ---
-            - name: "Downloading {{program_var.stdout}} from Google Drive"
-              synchronize:
-                src: "/mnt/gdrive/plexguide/backup/{{program_var.stdout}.tar"
-                dest: "/tmp"
-            '''
-
-            NumPaths(playbook).count()
-
-            >> 1
-
-        Returns
-        -------
-        int
-            number of paths
-
+        Returns:
+            Number of paths.
         """
-
-        paths = 0
-        for task in self.tasks:
-            if not task or type(task) != dict:
-                continue
-
-            for k, v in task.items():
-
-                if not k or not v:
-                    continue
-
-                if k in ANSIBLE_MODULES_LIST and type(v) == dict:
-                    paths += sum(map(lambda x: x == 'path' or x == 'src' or x == 'dest', v))
-
-        return paths
+        return sum(_task_path_count(task) for task in self.tasks)

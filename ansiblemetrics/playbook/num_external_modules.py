@@ -1,53 +1,34 @@
-from ansiblemetrics.ansible_modules import ANSIBLE_MODULES_LIST
+"""Metric for counting non-core/external module invocations."""
+
+from __future__ import annotations
+
+import logging
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.ansible_modules import ANSIBLE_MODULES_LIST
+from ansiblemetrics.utils import extract_task_module, normalize_module_name
+
+__all__ = ["NumExternalModules"]
+
+logger = logging.getLogger(__name__)
+
+_KNOWN_MODULES = frozenset(ANSIBLE_MODULES_LIST)
 
 
 class NumExternalModules(AnsibleMetric):
-    """ This class measures the number of modules in a playbook that do not belong to the core Ansible modules or are
-    not maintained by the Ansible community.
+    """Count task invocations whose modules are not in ``ANSIBLE_MODULES_LIST``."""
 
-    """
+    def count(self) -> int:
+        """Return the number of external module invocations.
 
-    def count(self):
-        """Return the number of external modules.
-
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_external_modules import NumExternalModules
-
-            playbook = '''
-            - name: ensure foo
-              file:   # Core module
-                path: /tmp/foo
-                state: touch
-
-            - name: do a remote copy
-              remote_copy:    # External module
-                source: /tmp/foo
-                dest: /tmp/bar
-            '''
-
-            NumExternalModules(playbook).count()
-
-            >> 1
-
-        Returns
-        -------
-        int
-            number of external modules
-
+        Returns:
+            Number of external modules.
         """
-
         external = 0
-
         for task in self.tasks:
-            if not task:
+            module_name = extract_task_module(task)
+            if module_name is None:
                 continue
-
-            if not any(k in ANSIBLE_MODULES_LIST for k in task):
+            if normalize_module_name(module_name) not in _KNOWN_MODULES:
                 external += 1
-
         return external

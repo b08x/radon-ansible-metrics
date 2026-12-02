@@ -1,35 +1,28 @@
-import ansiblemetrics.utils as utils
+"""Metric for counting ``include_role`` invocations."""
+
+from __future__ import annotations
+
+import logging
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.utils import all_keys, normalize_module_name
+
+__all__ = ["NumIncludedRoles"]
+
+logger = logging.getLogger(__name__)
 
 
 class NumIncludedRoles(AnsibleMetric):
-    """ This class measures the number of included roles in a playbook"""
+    """Count occurrences of ``include_role`` (short or FQCN) in a playbook."""
 
-    def count(self):
-        """Return the number of included roles
+    def count(self) -> int:
+        """Return the number of included roles.
 
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_included_roles import NumIncludedRoles
-
-            playbook = '''
-            - name: Include task list in play
-              include_role: role.yaml
-            '''
-
-            NumIncludedRoles(playbook).count()
-
-            >> 1
-
-        Returns
-        -------
-        int
-            number of included roles
-
+        Returns:
+            Number of ``include_role`` occurrences.
         """
-        script = self.playbook
-        keys = utils.all_keys(script)
-        return sum(1 for i in keys if i == 'include_role' or i == 'ansible.builtin.include_role')
+        return sum(
+            1
+            for key in all_keys(self.playbook)
+            if isinstance(key, str) and normalize_module_name(key) == "include_role"
+        )

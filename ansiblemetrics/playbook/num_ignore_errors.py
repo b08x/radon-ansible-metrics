@@ -1,15 +1,17 @@
+from __future__ import annotations
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
 
 
 class NumIgnoreErrors(AnsibleMetric):
-    """ This class measures the number of times a playbook ignore errors through the property ignore_errors.
+    """This class measures the number of times a playbook ignore errors through the property ignore_errors.
 
     Ignoring errors is considered as a bad practice, since ignore errors only obscures error handling.
     There are better ways for handling errors. See https://blog.newrelic.com/engineering/ansible-best-practices-guide/
     for more details.
     """
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of ignore_errors: yes/True.
 
         Example
@@ -41,7 +43,7 @@ class NumIgnoreErrors(AnsibleMetric):
             if not task:
                 continue
 
-            if 'ignore_errors' in task and task['ignore_errors'] in ('yes', True):
+            if "ignore_errors" in task and task["ignore_errors"] in ("yes", True):
                 ignore_errors += 1
 
         return ignore_errors

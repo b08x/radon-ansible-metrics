@@ -1,11 +1,12 @@
+from __future__ import annotations
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
 
 
 class NumTasks(AnsibleMetric):
-    """ This class measures the number of tasks in a playbook.
-    """
+    """This class measures the number of tasks in a playbook."""
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of tasks.
 
         Example

@@ -1,52 +1,35 @@
-from ansiblemetrics.ansible_modules import DEPRECATED_MODULES_LIST
+"""Metric for counting deprecated Ansible module invocations."""
+
+from __future__ import annotations
+
+import logging
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.ansible_modules import DEPRECATED_MODULES_LIST
+from ansiblemetrics.utils import extract_task_module, normalize_module_name
+
+__all__ = ["NumDeprecatedModules"]
+
+logger = logging.getLogger(__name__)
+
+_DEPRECATED_MODULES = frozenset(DEPRECATED_MODULES_LIST)
 
 
 class NumDeprecatedModules(AnsibleMetric):
-    """ This class measures the number of times tasks use deprecated modules."""
+    """Count occurrences of deprecated Ansible modules in a playbook."""
 
-    def count(self):
-        """Return the deprecated modules occurrence.
+    def count(self) -> int:
+        """Return the number of deprecated module invocations.
 
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_deprecated_modules import NumDeprecatedModules
-
-            playbook = '''
-            - name: Include unique username from register.yml
-              include_vars:   # non deprecated module
-                file: username_info.yml
-
-            - name: Create a service
-              oc:   # deprecated module
-                state: present
-                name: myservice
-                namespace: mynamespace
-                kind: Service
-            '''
-
-            NumDeprecatedModules(playbook).count()
-
-            >> 1
-
-        Returns
-        -------
-        int
-            deprecated modules occurrence
-
+        Returns:
+            Deprecated modules occurrence count.
         """
-
-        modules = []
-
+        total = 0
         for task in self.tasks:
-            if not task:
-                continue
-
-            for key in task:
-                if key in DEPRECATED_MODULES_LIST:
-                    modules.append(key)
-
-        return len(modules)
+            module_name = extract_task_module(task)
+            if (
+                module_name is not None
+                and normalize_module_name(module_name) in _DEPRECATED_MODULES
+            ):
+                total += 1
+        return total

@@ -1,53 +1,33 @@
+"""Metric for counting ``regexp`` parameters on ``lineinfile`` tasks."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.utils import extract_task_module, normalize_module_name
+
+__all__ = ["NumRegex"]
+
+logger = logging.getLogger(__name__)
+
+
+def _has_regexp(task: dict[str, Any]) -> bool:
+    module_name = extract_task_module(task)
+    if module_name is None or normalize_module_name(module_name) != "lineinfile":
+        return False
+    params = task.get(module_name)
+    return isinstance(params, dict) and "regexp" in params
 
 
 class NumRegex(AnsibleMetric):
-    """ This class measures the number of regular expressions in a playbook.
-    """
+    """Count ``regexp`` usages in ``lineinfile`` tasks."""
 
-    def count(self):
-        """Return the number of regular expressions.
+    def count(self) -> int:
+        """Return the number of regular expression usages.
 
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_regex import NumRegex
-
-            playbook = '''
-            ---
-            - name: Remove Password
-              lineinfile:
-                path: "/opt/appdata/nzbget/nzbget.conf"
-                regexp: ControlPassword=tegbzn6789
-                line: 'ControlPassword='
-                state: present
-              when: nzbget_conf.stat.exists == False
-            '''
-
-            NumRegex(playbook).count()
-
-            >> 1
-
-        Returns
-        -------
-        int
-            number of regular expressions
-
+        Returns:
+            Number of regular expressions.
         """
-
-        regex = 0
-
-        for task in self.playbook:
-            if not task or type(task) != dict:
-                continue
-
-            for k, v in task.items():
-
-                if not k or not v:
-                    continue
-
-                regex += k == 'lineinfile' and 'regexp' in v
-
-        return regex
+        return sum(1 for task in self.tasks if _has_regexp(task))

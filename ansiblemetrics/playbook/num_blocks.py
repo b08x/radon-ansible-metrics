@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
 
 
 class NumBlocks(AnsibleMetric):
-    """ This class measures the number of block sections in a playbook.
+    """This class measures the number of block sections in a playbook.
 
     Blocks allow for logical grouping of tasks and in play error handling.
     Most of what you can apply to a single task (with the exception of loops) can be applied at the block level, which
@@ -12,7 +14,7 @@ class NumBlocks(AnsibleMetric):
 
     """
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of block sections.
 
         Example
@@ -54,7 +56,7 @@ class NumBlocks(AnsibleMetric):
         blocks = 0
 
         for task in self.playbook:
-            if task and 'block' in task:
+            if task and "block" in task:
                 blocks += 1
 
         return blocks

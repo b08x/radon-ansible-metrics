@@ -1,8 +1,10 @@
+from __future__ import annotations
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
 
 
 class NumBlocksErrorHandling(AnsibleMetric):
-    """ This class measures the number of times errors are handled within the blocks tasks.
+    """This class measures the number of times errors are handled within the blocks tasks.
 
     Blocks introduce the ability to handle errors in a way similar to exceptions in most programming languages.
     The tasks in the block would execute normally, if there is any error the rescue section would get executed with
@@ -11,7 +13,7 @@ class NumBlocksErrorHandling(AnsibleMetric):
 
     """
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of blocks error handling.
 
         Example
@@ -64,7 +66,7 @@ class NumBlocksErrorHandling(AnsibleMetric):
         handled = 0
 
         for task in self.tasks:
-            if task and 'block' in task and ('rescue' in task or 'always' in task):
+            if task and "block" in task and ("rescue" in task or "always" in task):
                 handled += 1
 
         return handled

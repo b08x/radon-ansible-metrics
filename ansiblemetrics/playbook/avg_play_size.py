@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import yaml
 
 from ansiblemetrics.ansible_metric import AnsibleMetric
@@ -6,9 +8,9 @@ from ansiblemetrics.playbook.num_plays import NumPlays
 
 
 class AvgPlaySize(AnsibleMetric):
-    """ This class measures a play's average number of lines of code."""
+    """This class measures a play's average number of lines of code."""
 
-    def count(self):
+    def count(self) -> int:
         """Return the average play size.
 
         Example

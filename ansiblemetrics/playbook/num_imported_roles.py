@@ -1,41 +1,28 @@
-import ansiblemetrics.utils as utils
+"""Metric for counting ``import_role`` invocations."""
+
+from __future__ import annotations
+
+import logging
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.utils import all_keys, normalize_module_name
+
+__all__ = ["NumImportedRoles"]
+
+logger = logging.getLogger(__name__)
 
 
 class NumImportedRoles(AnsibleMetric):
-    """ This class measures the number of imported roles in a playbook.
-    """
+    """Count occurrences of ``import_role`` (short or FQCN) in a playbook."""
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of imported roles.
 
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_import_roles import NumImportedRoles
-
-            playbook = '''
-            - import_role:
-                name: myrole
-
-            - name: Run tasks/other.yaml instead of "main"
-              import_role:
-                name: myrole
-                tasks_from: other
-            '''
-
-            NumImportedRoles(playbook).count()
-
-            >> 2
-
-        Returns
-        -------
-        int
-            number of imported roles
-
+        Returns:
+            Number of ``import_role`` occurrences.
         """
-        script = self.playbook
-        keys = utils.all_keys(script)
-        return sum(1 for i in keys if i == 'import_role' or i == 'ansible.builtin.import_role')
+        return sum(
+            1
+            for key in all_keys(self.playbook)
+            if isinstance(key, str) and normalize_module_name(key) == "import_role"
+        )

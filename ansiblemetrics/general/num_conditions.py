@@ -1,19 +1,21 @@
+from __future__ import annotations
+
 import re
 
-from ansiblemetrics.utils import key_value_list
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.utils import key_value_list
 
-COMPARISON_OPERATORS = re.compile(r'\bis\b|\bin\b|\bnot\b|==|!=|>=|>|<=|<')
+COMPARISON_OPERATORS = re.compile(r"\bis\b|\bin\b|\bnot\b|==|!=|>=|>|<=|<")
 
 
 class NumConditions(AnsibleMetric):
-    """ This class measures the number of conditions in a playbook
+    """This class measures the number of conditions in a playbook
 
     A condition is a Boolean expression containing no Boolean operators.
     Conditions are identified by the following comparison operators: is, in, ==, !=, >, >=, <, <=.
     """
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of conditions.
 
         Example
@@ -48,7 +50,7 @@ class NumConditions(AnsibleMetric):
 
         conditions = 0
         for k, v in key_value_list(self.playbook):
-            if k not in ('when', 'changed_when', 'failed_when') or v is None:
+            if k not in ("when", "changed_when", "failed_when") or v is None:
                 continue
 
             if type(v) == bool:

@@ -1,56 +1,40 @@
+"""Metric for counting module parameters across tasks."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
 from ansiblemetrics.ansible_modules import ANSIBLE_MODULES_LIST
+from ansiblemetrics.utils import extract_task_module, is_fqcn, normalize_module_name
+
+__all__ = ["NumParameters"]
+
+logger = logging.getLogger(__name__)
+
+_KNOWN_MODULES = frozenset(ANSIBLE_MODULES_LIST)
+
+
+def _is_known_or_fqcn(module_name: str) -> bool:
+    return is_fqcn(module_name) or normalize_module_name(module_name) in _KNOWN_MODULES
+
+
+def _task_param_count(task: dict[str, Any]) -> int:
+    module_name = extract_task_module(task)
+    if module_name is None or not _is_known_or_fqcn(module_name):
+        return 0
+    params = task.get(module_name)
+    return len(params) if isinstance(params, dict) else 0
 
 
 class NumParameters(AnsibleMetric):
-    """ This class measures the number of parameters in a playbook.
+    """Count the number of module parameters specified across tasks."""
 
-    Modules in Ansible have paramaters that describe the desired state of the module;
-    each parameter handles some aspect of the module.
-    For example, the module file has a mode parameter that specifies the permissions for the file.
+    def count(self) -> int:
+        """Return the number of module parameters.
 
-    """
-
-    def count(self):
-        """Return the number of modules parameters.
-
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_parameters import NumParameters
-
-            playbook = '''
-            - name: Create two hard links
-              file:
-                src: '/tmp/foo'
-                dest: '/tmp/bar'
-                state: hard
-            '''
-
-            NumParameters(playbook).count()
-
-            >> 3
-
-        Returns
-        -------
-        int
-            number of modules parameters
-
+        Returns:
+            Number of module parameters.
         """
-
-        n_params = 0
-
-        for task in self.tasks:
-            if not task or type(task) != dict:
-                continue
-
-            for k, v in task.items():
-                if not k or not v:
-                    continue
-
-                if k in ANSIBLE_MODULES_LIST and type(v) == dict:
-                    n_params += len(v)
-
-        return n_params
+        return sum(_task_param_count(task) for task in self.tasks)
