@@ -1,3 +1,5 @@
+.python-dev/
+*.lcov
 # Custom folders
 .idea/
 
