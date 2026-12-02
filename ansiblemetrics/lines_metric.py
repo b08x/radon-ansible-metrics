@@ -1,11 +1,14 @@
+from __future__ import annotations
+
+from typing import Any
+
 import yaml
 
 
 class LinesMetric:
-    """ This is an abstract class the concrete classes measuring lines of code will extend.
-    """
+    """This is an abstract class the concrete classes measuring lines of code will extend."""
 
-    def __init__(self, script: str):
+    def __init__(self, script: str) -> None:
         """The class constructor.
 
         Parameters
@@ -20,22 +23,21 @@ class LinesMetric:
 
         try:
             # Check if is a valid yaml
-            self.__yml = yaml.safe_load(script)
-            if self.__yml is None:
+            parsed = yaml.safe_load(script)
+            if parsed is None:
                 raise TypeError("Expected a not empty Ansible script")
 
-            self.__yml = script
+            self.__yml: str = script
 
         except yaml.YAMLError:
             raise TypeError("Expected a valid Ansible script")
 
     @property
-    def yml(self):
-        """The plain Ansible file
-        """
+    def yml(self) -> str:
+        """The plain Ansible file"""
         return self.__yml
 
-    def count(self):
+    def count(self) -> Any:
         """Method to execute the metric.
 
         Example
@@ -46,4 +48,3 @@ class LinesMetric:
             from ansiblemetrics.lines_metric import LinesMetric
             LinesMetric().count()
         """
-        pass
