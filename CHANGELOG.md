@@ -1,4 +1,14 @@
-### 0.3.9 (Latest)
+### 0.5.0 (Latest)
+- Modernized for Python >= 3.10 (PEP 621 `pyproject.toml`) and Ansible Core 2.18+:
+  * Added FQCN-aware module/keyword normalization (`ansible.builtin.*`, collection FQCNs, legacy short names).
+  * Added best-practice & security metrics: `num_non_fqcn_modules`, `num_no_log`, `num_changed_when_failed_when`, `num_become`.
+  * Added AST-weighted `readability_score` metric.
+  * Added role-level structure and variable hygiene metrics (`extract_role`).
+  * Added recursive playbook, task, and role traversal (`extract_recursive`) with cycle detection and unresolved target tracking.
+  * Fixed `extract_all` in-place mutation of `general_metrics`.
+  * Updated `ansible-metrics` CLI with `--recursive` / `-r`, `--role`, `--format {json,csv}`, and role directory auto-detection.
+
+### 0.3.9
 - Refactoring:
   * **StringIO no more required**. Now, the metrics take a **string as input**. 
   * num_import_playbook -> num_imported_playbooks and NumImportPlaybook -> NumImportedPlaybooks
