@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import yaml
 
 from ansiblemetrics.ansible_metric import AnsibleMetric
@@ -5,9 +7,9 @@ from ansiblemetrics.general.lines_code import LinesCode
 
 
 class AvgTaskSize(AnsibleMetric):
-    """ This class measures a task's average number of lines of code. """
+    """This class measures a task's average number of lines of code."""
 
-    def count(self):
+    def count(self) -> int:
         """Return the average task size.
 
         Example
@@ -54,4 +56,4 @@ class AvgTaskSize(AnsibleMetric):
             n_tasks += 1
             size += LinesCode(yaml.dump(task)).count()
 
-        return int(round(size / n_tasks)) if n_tasks else 0
+        return round(size / n_tasks) if n_tasks else 0

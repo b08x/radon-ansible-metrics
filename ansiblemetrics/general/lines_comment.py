@@ -1,11 +1,14 @@
+from __future__ import annotations
+
 import re
+
 from ansiblemetrics.lines_metric import LinesMetric
 
 
 class LinesComment(LinesMetric):
-    """ This class measures the number of comments in a playbook"""
+    """This class measures the number of comments in a playbook"""
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of commented lines
 
         Example
@@ -39,7 +42,7 @@ class LinesComment(LinesMetric):
         cloc = 0
 
         for lines in self.yml.splitlines():
-            comment = re.search(r'#.+', str(lines.strip()))
+            comment = re.search(r"#.+", str(lines.strip()))
             if comment is not None:
                 cloc += 1
 

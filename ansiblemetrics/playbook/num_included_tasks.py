@@ -1,36 +1,28 @@
-import ansiblemetrics.utils as utils
+"""Metric for counting ``include_tasks`` invocations."""
+
+from __future__ import annotations
+
+import logging
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.utils import all_keys, normalize_module_name
+
+__all__ = ["NumIncludedTasks"]
+
+logger = logging.getLogger(__name__)
 
 
 class NumIncludedTasks(AnsibleMetric):
-    """ This class measures the number of included tasks in a playbook.
-    """
+    """Count occurrences of ``include_tasks`` (short or FQCN) in a playbook."""
 
-    def count(self):
-        """Return the number of included tasks.
+    def count(self) -> int:
+        """Return the number of included task files.
 
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_included_tasks import NumIncludedTasks
-
-            playbook = '''
-            - name: Include task list in play
-              include_tasks: stuff.yaml
-            '''
-
-            NumIncludedTasks(playbook).count()
-
-            >> 1
-
-        Returns
-        -------
-        int
-            number of included tasks
-
+        Returns:
+            Number of ``include_tasks`` occurrences.
         """
-        script = self.playbook
-        keys = utils.all_keys(script)
-        return sum(1 for i in keys if i == 'include_tasks' or i == 'ansible.builtin.include_tasks')
+        return sum(
+            1
+            for key in all_keys(self.playbook)
+            if isinstance(key, str) and normalize_module_name(key) == "include_tasks"
+        )

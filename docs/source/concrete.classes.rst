@@ -125,6 +125,15 @@ NumAuthorizedKey
     .. automethod:: __init__
 
 
+NumBecome
+=========
+
+.. autoclass:: ansiblemetrics.playbook.num_become.NumBecome
+    :members:
+
+    .. automethod:: __init__
+
+
 NumBlocks
 =========
 
@@ -138,6 +147,15 @@ NumBlocksErrorHandling
 ======================
 
 .. autoclass:: ansiblemetrics.playbook.num_blocks_error_handling.NumBlocksErrorHandling
+    :members:
+
+    .. automethod:: __init__
+
+
+NumChangedWhenFailedWhen
+========================
+
+.. autoclass:: ansiblemetrics.playbook.num_changed_when_failed_when.NumChangedWhenFailedWhen
     :members:
 
     .. automethod:: __init__
@@ -248,14 +266,6 @@ NumImportTasks
 
     .. automethod:: __init__
 
-NumIncludes
-===========
-
-.. autoclass:: ansiblemetrics.playbook.num_includes.NumIncludes
-    :members:
-
-    .. automethod:: __init__
-
 NumIncludedRole
 ===============
 
@@ -300,6 +310,22 @@ NumNameWithVars
 ===============
 
 .. autoclass:: ansiblemetrics.playbook.num_name_with_vars.NumNameWithVars
+    :members:
+
+    .. automethod:: __init__
+
+NumNoLog
+========
+
+.. autoclass:: ansiblemetrics.playbook.num_no_log.NumNoLog
+    :members:
+
+    .. automethod:: __init__
+
+NumNonFqcnModules
+=================
+
+.. autoclass:: ansiblemetrics.playbook.num_non_fqcn_modules.NumNonFqcnModules
     :members:
 
     .. automethod:: __init__
@@ -383,5 +409,28 @@ NumVars
     :members:
 
     .. automethod:: __init__
+
+ReadabilityScore
+================
+
+.. autoclass:: ansiblemetrics.playbook.readability_score.ReadabilityScore
+    :members:
+
+    .. automethod:: __init__
+
+
+Role Metrics
+************
+
+RoleMetrics
+===========
+
+.. autoclass:: ansiblemetrics.role.role_metrics.RoleMetrics
+    :members:
+
+    .. automethod:: __init__
+
+.. autofunction:: ansiblemetrics.role.role_metrics.extract_role_metrics
+
 
 

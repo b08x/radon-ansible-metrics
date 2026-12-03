@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 from ansiblemetrics.lines_metric import LinesMetric
 
 
 class LinesBlank(LinesMetric):
-    """ This class measures the blank lines in a playbook"""
+    """This class measures the blank lines in a playbook"""
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of blank lines
 
         Example

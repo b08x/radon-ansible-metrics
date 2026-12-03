@@ -6,9 +6,11 @@
 Welcome to the AnsibleMetrics documentation!
 ============================================
 
-**AnsibleMetrics** is a Python-based static source code measurement tool to characterize Infrastructure-as-Code.
+**AnsibleMetrics** (v0.6.0, Python ``>=3.10``) is a Python-based static source code measurement tool to characterize Infrastructure-as-Code.
 It helps quantify the characteristics of infrastructure code to support DevOps engineers when maintaining and evolving it.
-It currently supports 46 source code metrics, though other metrics can be derived by combining the implemented ones.
+It currently supports 50 source code metrics (11 general metrics and 39 playbook metrics), 8 role-level metrics, and recursive traversal across imported playbooks, included/imported tasks, and local roles. Callers can compute custom ratios or composite indicators externally from the returned metric dictionary.
+
+**Limitations:** AnsibleMetrics performs static YAML and directory inspection only; it does not execute playbooks or evaluate runtime inventory or facts. In recursive mode, ``extract_recursive`` requires an entry file path and raises ``IsADirectoryError`` if given a directory (and ``FileNotFoundError`` if missing). Per-metric documentation pages under ``docs/general/*.md`` and ``docs/playbook/*.md`` are not present on disk.
 
 The metrics, along with their selection rationale, are described in:
 

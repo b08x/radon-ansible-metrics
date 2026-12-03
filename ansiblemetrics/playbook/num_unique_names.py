@@ -1,14 +1,16 @@
+from __future__ import annotations
+
 import re
 from collections import Counter
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
 from ansiblemetrics.utils import key_value_list
 
 
 class NumUniqueNames(AnsibleMetric):
-    """ This class measures the number of plays and tasks with unique a name.
-    """
+    """This class measures the number of plays and tasks with unique a name."""
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of plays and tasks with a unique name.
 
         Example
@@ -52,9 +54,9 @@ class NumUniqueNames(AnsibleMetric):
         names = []
 
         for item in key_value_list(self.playbook):  # [(key, value)]
-            if item[0] == 'name':
-                item = re.sub(r'\s+', '', str(item[1]))
-                names.append(item.strip())
+            if item[0] == "name":
+                cleaned_name = re.sub(r"\s+", "", str(item[1]))
+                names.append(cleaned_name.strip())
 
         frequencies = Counter(names).values()  # counts the elements' frequency
         unique = sum(1 for v in frequencies if v == 1)

@@ -1,36 +1,28 @@
-import ansiblemetrics.utils as utils
+"""Metric for counting ``include_vars`` invocations."""
+
+from __future__ import annotations
+
+import logging
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.utils import all_keys, normalize_module_name
+
+__all__ = ["NumIncludedVars"]
+
+logger = logging.getLogger(__name__)
 
 
 class NumIncludedVars(AnsibleMetric):
-    """ This class measures the number of included variables in a playbook.
-    """
+    """Count occurrences of ``include_vars`` (short or FQCN) in a playbook."""
 
-    def count(self):
-        """Return the number of included variables.
+    def count(self) -> int:
+        """Return the number of ``include_vars`` occurrences.
 
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_included_vars import NumIncludedVars
-
-            playbook = '''
-            - name: Include a play after another play
-              include_vars: myvars.yaml
-            '''
-
-            NumIncludedVars(playbook).count()
-
-            >> 1
-
-        Returns
-        -------
-        int
-            number of included variables
-
+        Returns:
+            Number of ``include_vars`` occurrences.
         """
-        script = self.playbook
-        keys = utils.all_keys(script)
-        return sum(1 for i in keys if i == 'include_vars' or i == 'ansible.builtin.include_vars')
+        return sum(
+            1
+            for key in all_keys(self.playbook)
+            if isinstance(key, str) and normalize_module_name(key) == "include_vars"
+        )

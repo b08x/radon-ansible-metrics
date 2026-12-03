@@ -1,13 +1,15 @@
-import ansiblemetrics.utils as utils
+from __future__ import annotations
+
+from ansiblemetrics import utils
 from ansiblemetrics.ansible_metric import AnsibleMetric
 
 
 class NumKeys(AnsibleMetric):
-    """ A playbook is YAML-based, and is treated as a dictionary.
+    """A playbook is YAML-based, and is treated as a dictionary.
     This class measures the number of keys in the dictionary representing the playbook
     """
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of keys of the dictionary representing the playbook.
 
         Example

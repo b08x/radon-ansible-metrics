@@ -1,13 +1,15 @@
+from __future__ import annotations
+
 import re
 
-import ansiblemetrics.utils as utils
+from ansiblemetrics import utils
 from ansiblemetrics.ansible_metric import AnsibleMetric
 
 
 class NumTokens(AnsibleMetric):
-    """ This class measures the number of tokens (separated by blank spaces) in a playbook. """
+    """This class measures the number of tokens (separated by blank spaces) in a playbook."""
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of tokens.
 
         Example
@@ -36,4 +38,4 @@ class NumTokens(AnsibleMetric):
         """
         keys = len(utils.all_keys(self.playbook))
         values = utils.all_values(self.playbook)
-        return keys + sum(len(re.split(r'\s+', str(value).strip())) for value in values)
+        return keys + sum(len(re.split(r"\s+", str(value).strip())) for value in values)

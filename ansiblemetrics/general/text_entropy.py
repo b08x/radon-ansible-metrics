@@ -1,15 +1,17 @@
+from __future__ import annotations
+
 from math import log2
 
-import ansiblemetrics.utils as utils
+from ansiblemetrics import utils
 from ansiblemetrics.ansible_metric import AnsibleMetric
 
 
 class TextEntropy(AnsibleMetric):
-    """ This class measure the Shannon entropy of a playbook's text.
+    """This class measure the Shannon entropy of a playbook's text.
     The entropy is computed considering the tokens as symbols, rather than the letters.
     """
 
-    def count(self):
+    def count(self) -> float:
         """Return the playbook's text entropy.
 
         Example
@@ -52,7 +54,7 @@ class TextEntropy(AnsibleMetric):
         words_set = set(words)
         freq = {word: words.count(word) for word in words_set}
 
-        entropy = 0
+        entropy = 0.0
         for word in words_set:
             p = freq[word] / len(words)
             entropy -= p * log2(p)

@@ -1,54 +1,36 @@
+"""Metric for counting file permission ``mode`` parameters."""
+
+from __future__ import annotations
+
+import logging
+from typing import Any
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
 from ansiblemetrics.ansible_modules import FILE_MODULES
+from ansiblemetrics.utils import extract_task_module, normalize_module_name
+
+__all__ = ["NumFileMode"]
+
+logger = logging.getLogger(__name__)
+
+_FILE_MODULES = frozenset(FILE_MODULES)
+
+
+def _has_file_mode(task: dict[str, Any]) -> bool:
+    module_name = extract_task_module(task)
+    if module_name is None or normalize_module_name(module_name) not in _FILE_MODULES:
+        return False
+    params = task.get(module_name)
+    return isinstance(params, dict) and "mode" in params
 
 
 class NumFileMode(AnsibleMetric):
-    """ This class measures the number of times playbook manages a file's permissions.
+    """Count tasks that specify a ``mode`` parameter on file-related modules."""
 
-    File 'mode' is a source code property used to manage files, directories and symbolic links.
-    """
+    def count(self) -> int:
+        """Return the number of file ``mode`` occurrences.
 
-    def count(self):
-        """Return the number of file's mode syntax occurrences.
-
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_fact_modules import NumFileMode
-
-            playbook = '''
-            - name: Change file ownership, group and permissions
-              file:
-                path: /etc/foo.conf
-                owner: foo
-                group: foo
-                mode: '0644'    # 1st occurrence
-            '''
-
-            NumFileMode(playbook).count()
-
-            >> 1
-
-        Returns
-        -------
-        int
-            number of file's mode syntax occurrences
-
+        Returns:
+            Number of file ``mode`` syntax occurrences.
         """
-
-        n_mode = 0
-
-        for task in self.tasks:
-            if not task or type(task) != dict:
-                continue
-
-            for k, v in task.items():
-                if not k or not v:
-                    continue
-
-                if k in FILE_MODULES and 'mode' in v:
-                    n_mode += 1
-
-        return n_mode
+        return sum(1 for task in self.tasks if _has_file_mode(task))

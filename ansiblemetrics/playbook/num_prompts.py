@@ -1,12 +1,13 @@
-from ansiblemetrics.utils import key_value_list
+from __future__ import annotations
 
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.utils import key_value_list
 
 
 class NumPrompts(AnsibleMetric):
-    """ This class measures the number of interactions with users by means of the module prompt. """
+    """This class measures the number of interactions with users by means of the module prompt."""
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of
 
         Example
@@ -39,4 +40,4 @@ class NumPrompts(AnsibleMetric):
             number of
 
         """
-        return sum(1 for k, v in key_value_list(self.playbook) if k == 'prompt')
+        return sum(1 for k, v in key_value_list(self.playbook) if k == "prompt")

@@ -1,45 +1,28 @@
-import ansiblemetrics.utils as utils
+"""Metric for counting ``loop`` and ``with_*`` constructs."""
+
+from __future__ import annotations
+
+import logging
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.utils import all_keys
+
+__all__ = ["NumLoops"]
+
+logger = logging.getLogger(__name__)
 
 
 class NumLoops(AnsibleMetric):
-    """ This class measures the number of loops in a playbook. """
+    """Count ``loop`` and ``with_*`` loop constructs in a playbook."""
 
-    def count(self):
-        """Return the number of loops.
+    def count(self) -> int:
+        """Return the number of loop constructs.
 
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_loops import NumLoops
-
-            playbook = '''
-            ---
-            - name: with_list
-              debug:
-                msg: "{{ item }}"
-              with_list:    # 1st loop
-                - one
-                - two
-
-            - name: with_list -> loop
-              debug:
-                msg: "{{ item }}"
-              loop:    # 2nd loop
-                - one
-                - two
-            '''
-
-            NumLoops(playbook).count()
-
-            >> 2
-
-        Returns
-        -------
-        int
-            number of loops
-
+        Returns:
+            Number of loops.
         """
-        return sum(1 for key in utils.all_keys(self.playbook) if key == 'loop' or str(key).startswith('with_'))
+        return sum(
+            1
+            for key in all_keys(self.playbook)
+            if isinstance(key, str) and (key == "loop" or key.startswith("with_"))
+        )

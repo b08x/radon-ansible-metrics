@@ -1,0 +1,76 @@
+{
+  "stage": "interview",
+  "title": "Modernize AnsibleMetrics for Latest Ansible & Best Practices",
+  "goalSlug": "modernize-ansible-metrics",
+  "questions": [
+    {
+      "id": "fqcn_and_modules",
+      "prompt": "How should AnsibleMetrics recognize modules and FQCNs (Fully Qualified Collection Names) for modern Ansible (core 2.18+)?",
+      "description": "Currently ansible_modules.py has a static list of ~3,289 short module names from the Ansible 2.9 era. Modern Ansible uses collection FQCNs (e.g., ansible.builtin.copy, community.general.*).",
+      "answerMode": "single-custom",
+      "recommendedAnswer": "Support both FQCNs and legacy short names in existing metrics, updating built-in/deprecated module and keyword lists to Ansible Core 2.18+.",
+      "recommendedOptionIds": ["fqcn_and_legacy"],
+      "options": [
+        { "id": "fqcn_and_legacy", "label": "Support both FQCNs and legacy short names with updated 2.18+ built-in/deprecated lists" },
+        { "id": "dynamic_lookup", "label": "Query ansible-doc / collection metadata dynamically when available, with static fallback" },
+        { "id": "fqcn_strict", "label": "Treat legacy short names as deprecated/non-compliant by default" }
+      ],
+      "required": true
+    },
+    {
+      "id": "metrics_scope",
+      "prompt": "Which metric updates and new best-practice metrics should be in scope?",
+      "description": "Existing metrics inspect keywords, modules, blocks, loops, includes, and file/command usage.",
+      "answerMode": "multi-custom",
+      "recommendedAnswer": "Update existing metrics for modern Ansible syntax (FQCNs, loop, include_tasks/import_tasks, ansible.builtin.*), update deprecated keyword/module lists, and add FQCN adoption metrics.",
+      "recommendedOptionIds": ["update_existing", "deprecated_lists", "fqcn_metric"],
+      "options": [
+        { "id": "update_existing", "label": "Update existing 46 metrics to recognize FQCNs and modern Ansible syntax (e.g., ansible.builtin.command, include_tasks, loop)" },
+        { "id": "deprecated_lists", "label": "Update deprecated keywords & modules lists to Ansible Core 2.18+ (e.g., include, with_*, sudo)" },
+        { "id": "fqcn_metric", "label": "Add new best-practice metrics (e.g., num_non_fqcn_modules / FQCN compliance)" },
+        { "id": "security_metrics", "label": "Add security/robustness metrics (e.g., no_log, changed_when/failed_when, become scoping)" },
+        { "id": "role_metrics", "label": "Add role-level structure metrics (e.g., meta/argument_specs.yml, handler/defaults hygiene)" }
+      ],
+      "required": true
+    },
+    {
+      "id": "python_packaging",
+      "prompt": "How should Python packaging and compatibility be handled?",
+      "description": "The repo currently uses setup.py with python_requires='>=3.6', pyyaml==6.0.1, and pytest==5.4.2, while modern Ansible Core (2.18) requires Python >=3.11 (controller) / >=3.8 (target).",
+      "answerMode": "single-custom",
+      "recommendedAnswer": "Modernize to pyproject.toml (PEP 621), target Python >=3.10, and update test/lint dependencies so the suite runs cleanly on modern Python.",
+      "recommendedOptionIds": ["pyproject_modern"],
+      "options": [
+        { "id": "pyproject_modern", "label": "Add pyproject.toml (PEP 621), target Python >=3.10, update dependencies & test config" },
+        { "id": "bump_setup_only", "label": "Keep setup.py and only bump Python/dependency versions" },
+        { "id": "leave_packaging", "label": "Leave Python packaging untouched; only update Ansible analysis logic" }
+      ],
+      "required": true
+    },
+    {
+      "id": "backward_compat",
+      "prompt": "Should existing metric names, CLI flags, and output formats remain backward-compatible?",
+      "answerMode": "single-custom",
+      "recommendedAnswer": "Yes, preserve all existing 46 metric keys and CLI flags; any new metrics should be additive.",
+      "recommendedOptionIds": ["preserve_api"],
+      "options": [
+        { "id": "preserve_api", "label": "Preserve all existing metric keys and CLI flags; new metrics are additive only" },
+        { "id": "allow_breaking", "label": "Allow renaming/removing obsolete metrics if warranted" }
+      ],
+      "required": true
+    },
+    {
+      "id": "out_of_scope",
+      "prompt": "What should explicitly stay out of scope for this goal?",
+      "answerMode": "multi-custom",
+      "recommendedAnswer": "Leave MkDocs site/publishing and GitHub Actions CI workflows out of scope unless minimal updates are needed for tests.",
+      "recommendedOptionIds": ["mkdocs_site", "ci_workflows"],
+      "options": [
+        { "id": "mkdocs_site", "label": "Full MkDocs documentation site overhaul (docs/, mkdocs.yml)" },
+        { "id": "ci_workflows", "label": "GitHub Actions CI/CD workflow changes (.github/)" },
+        { "id": "ansible_lint_wrapper", "label": "Wrapping or shelling out to external ansible-lint" }
+      ],
+      "required": false
+    }
+  ]
+}

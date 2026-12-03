@@ -1,36 +1,28 @@
-import ansiblemetrics.utils as utils
+"""Metric for counting ``import_tasks`` invocations."""
+
+from __future__ import annotations
+
+import logging
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.utils import all_keys, normalize_module_name
+
+__all__ = ["NumImportedTasks"]
+
+logger = logging.getLogger(__name__)
 
 
 class NumImportedTasks(AnsibleMetric):
-    """ This class measures the number of imported tasks list in a playbook.
-    """
+    """Count occurrences of ``import_tasks`` (short or FQCN) in a playbook."""
 
-    def count(self):
-        """Return the number of imported tasks.
+    def count(self) -> int:
+        """Return the number of imported task files.
 
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_imported_tasks import NumImportedTasks
-
-            playbook = '''
-            - name: Include task list in play
-              import_tasks: stuff.yaml
-            '''
-
-            NumImportedTasks(playbook).count()
-
-            >> 1
-
-        Returns
-        -------
-        int
-            number of imported tasks
-
+        Returns:
+            Number of ``import_tasks`` occurrences.
         """
-        script = self.playbook
-        keys = utils.all_keys(script)
-        return sum(1 for i in keys if i == 'import_tasks' or i == 'ansible.builtin.import_tasks')
+        return sum(
+            1
+            for key in all_keys(self.playbook)
+            if isinstance(key, str) and normalize_module_name(key) == "import_tasks"
+        )

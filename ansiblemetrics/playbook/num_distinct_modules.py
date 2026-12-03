@@ -1,60 +1,35 @@
-from ansiblemetrics.ansible_modules import ANSIBLE_MODULES_LIST
+"""Metric for counting distinct Ansible modules used in a playbook."""
+
+from __future__ import annotations
+
+import logging
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
+from ansiblemetrics.ansible_modules import ANSIBLE_MODULES_LIST
+from ansiblemetrics.utils import extract_task_module, is_fqcn, normalize_module_name
+
+__all__ = ["NumDistinctModules"]
+
+logger = logging.getLogger(__name__)
+
+_KNOWN_MODULES = frozenset(ANSIBLE_MODULES_LIST)
 
 
 class NumDistinctModules(AnsibleMetric):
-    """ This class measures the number of distinct modules in the script.
+    """Count the number of distinct recognized Ansible modules in a script."""
 
-    It  differs from ansiblemetrics.playbook.NumTasks as it counts the number of distinct modules in the script without
-    duplicates.
-    If a module occurs twice or more among tasks it is counted only once.
-    Recall that the goal of a task is to execute a module, so the total number of modules (with duplicates) equals the
-    number of tasks.
+    def count(self) -> int:
+        """Return the number of distinct recognized modules.
 
-    """
-
-    def count(self):
-        """Return the number of distinct modules.
-
-        Example
-        -------
-        .. highlight:: python
-        .. code-block:: python
-
-            from ansiblemetrics.general.num_distinct_modules import NumDistinctModules
-
-            playbook = '''
-            - name: Include username_info
-              include_vars:  # module
-                file: username_info.yml
-
-            - name: Include settings_info
-              include_vars:  # module
-                file: settings_info.yml
-
-            - name: Grab HUE light info
-              uri:  # module
-                url: "http://{{ip_address}}/api/{{username}}"
-                method: GET
-                body: '{{body_info|to_json}}'
-            '''
-
-            NumDistinctModules(playbook).count()
-
-            >> 2
-
-        Returns
-        -------
-        int
-            number of distinct modules
-
+        Returns:
+            Number of distinct recognized modules.
         """
-        modules = 0
+        distinct: set[str] = set()
         for task in self.tasks:
-            if not task:
+            module_name = extract_task_module(task)
+            if module_name is None:
                 continue
-
-            if any(k in ANSIBLE_MODULES_LIST for k in task):
-                modules += 1
-
-        return modules
+            normalized = normalize_module_name(module_name)
+            if is_fqcn(module_name) or normalized in _KNOWN_MODULES:
+                distinct.add(normalized)
+        return len(distinct)

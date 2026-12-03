@@ -1,11 +1,44 @@
+from __future__ import annotations
+
+from typing import Any
+
 from ansiblemetrics.ansible_metric import AnsibleMetric
 
 
-class NumRoles(AnsibleMetric):
-    """ This class measures the number of roles in a playbook.
-    """
+def _enqueue_nested(value: Any, stack: list[Any]) -> None:
+    """Push nested dict or list-of-dict values onto the traversal stack."""
+    if type(value) is dict:
+        stack.append(value)
+    elif type(value) is list:
+        stack.extend([item for item in value if type(item) is dict])
 
-    def count(self):
+
+def _collect_roles(value: Any, stack: list[Any], roles: set[Any]) -> None:
+    """Collect role names and enqueue role dicts from a ``roles`` entry."""
+    for item in value:
+        if type(item) is dict:
+            stack.append(item)
+        else:
+            roles.add(item)
+
+
+def _process_roles_dict(
+    mapping: dict[Any, Any], stack: list[Any], roles: set[Any]
+) -> None:
+    """Extract roles from a mapping and enqueue nested structures."""
+    for key, value in mapping.items():
+        if key == "roles":
+            _collect_roles(value, stack, roles)
+        elif key == "role":
+            roles.add(value)
+        else:
+            _enqueue_nested(value, stack)
+
+
+class NumRoles(AnsibleMetric):
+    """This class measures the number of roles in a playbook."""
+
+    def count(self) -> int:
         """Return the number of roles.
 
         Example
@@ -38,28 +71,15 @@ class NumRoles(AnsibleMetric):
 
         """
 
-        stack = self.playbook
-        roles = set()
+        stack: list[Any] = self.playbook
+        roles: set[Any] = set()
 
         while stack:
             d = stack.pop(0)
 
-            if not d or type(d) != dict:
+            if not d or type(d) is not dict:
                 continue
 
-            for k, v in d.items():
-                if k == 'roles':
-                    for item in v:
-                        if type(item) == dict:
-                            stack.append(item)
-                        else:
-                            roles.add(item)
-
-                elif k == 'role':
-                    roles.add(v)
-                elif type(v) == dict:
-                    stack.append(v)
-                elif type(v) == list:
-                    stack.extend([item for item in v if type(item) == dict])
+            _process_roles_dict(d, stack, roles)
 
         return len(roles)

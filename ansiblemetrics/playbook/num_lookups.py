@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import re
 
 from ansiblemetrics.ansible_metric import AnsibleMetric
@@ -5,7 +7,7 @@ from ansiblemetrics.utils import key_value_list
 
 
 class NumLookups(AnsibleMetric):
-    """ This class measures the number of lookups in a playbook.
+    """This class measures the number of lookups in a playbook.
 
     Lookups are evaluated when the task referencing them is executed, which allows for dynamic data discovery.
     To reuse a particular lookup in multiple tasks and re-evaluate it each time, a playbook variable can be defined
@@ -14,7 +16,7 @@ class NumLookups(AnsibleMetric):
 
     """
 
-    def count(self):
+    def count(self) -> int:
         """Return the number of lookups.
 
         Example
@@ -44,7 +46,7 @@ class NumLookups(AnsibleMetric):
 
         for item in key_value_list(self.playbook):
             v = item[1]
-            if re.search(r'\{\{\s*lookup\(.*\)\s*\}\}', str(v)) is not None:
+            if re.search(r"\{\{\s*lookup\(.*\)\s*\}\}", str(v)) is not None:
                 lookups += 1
 
         return lookups
