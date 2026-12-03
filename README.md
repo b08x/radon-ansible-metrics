@@ -8,15 +8,16 @@
 
 1. [Quick Start](#-quick-start)
 2. [What ansiblemetrics Actually Measures](#-what-ansiblemetrics-actually-measures)
-3. [Readability Score: The Tax Form Your Playbook Must File](#-readability-score-the-tax-form-your-playbook-must-file)
-4. [Metrics Reference](#-metrics-reference)
-5. [Installation](#-installation)
-6. [Usage](#-usage)
-7. [Integration with the Ansible Ecosystem](#-integration-with-the-ansible-ecosystem)
-8. [Roadmap: Where Good Intentions Go to Die](#-roadmap-where-good-intentions-go-to-die)
-9. [Limitations & Caveats](#-limitations--caveats)
-10. [FAQ](#-faq)
-11. [Academic Citation](#-academic-citation)
+3. [Compliance Metrics: Catch Problems Before They Break](#-compliance-metrics-catch-problems-before-they-break)
+4. [Readability Score: The Tax Form Your Playbook Must File](#-readability-score-the-tax-form-your-playbook-must-file)
+5. [Metrics Reference](#-metrics-reference)
+6. [Installation](#-installation)
+7. [Usage](#-usage)
+8. [Integration with the Ansible Ecosystem](#-integration-with-the-ansible-ecosystem)
+9. [Roadmap: Where Good Intentions Go to Die](#-roadmap-where-good-intentions-go-to-die)
+10. [Limitations & Caveats](#-limitations--caveats)
+11. [FAQ](#-faq)
+12. [Academic Citation](#-academic-citation)
 
 ---
 
@@ -31,9 +32,12 @@ pip install ansiblemetrics
 # Measure a playbook (generates report.json)
 ansible-metrics --omit-zero-metrics playbook.yml --dest report.json
 
+# Check compliance (NEW!)
+ansible-metrics --compliance playbook.yml
+
 # Get programmatic access
 python
->>> from ansiblemetrics.metrics_extractor import extract_all
+>>> from ansiblemetrics.metrics_extractor import extract_all, extract_compliance
 >>> from ansiblemetrics.playbook.readability_score import ReadabilityScore
 ```
 
@@ -43,6 +47,7 @@ python
 - You want to identify maintenance debt in IaC
 - You need concrete metrics to present to management
 - You need to correct overly complex generated code
+- **NEW:** You want to catch deprecation issues before ansible-core upgrades break your playbooks
 
 **Real-world example:** A playbook with readability score of 39 (28 tasks, 19 conditions, 24 filters, 9 commands) failed to return expected data.
 
@@ -50,10 +55,13 @@ python
 
 ## 📊 What ansiblemetrics Actually Measures
 
-ansiblemetrics is a Python-based static analysis tool that reads Ansible playbooks and role directories as text. It never executes your code. It spits out numbers. 58 metrics total:
+ansiblemetrics is a Python-based static analysis tool that reads Ansible playbooks and role directories as text. It never executes your code. It spits out numbers.
+
+**Total: 66 metrics** (58 existing + 8 new compliance metrics)
 
 - **50 playbook/general source code metrics** (with FQCN awareness for Ansible core 2.18+)
 - **8 role-level structure and hygiene metrics**
+- **8 compliance metrics** (NEW: deprecation and best practices)
 - **Recursive playbook/task/role traversal with cycle detection**
 
 > The idea being that if you can measure the cruft, maybe you can argue for fixing it. Maybe. (I say that like I've actually won an argument with a metric before — I haven't, really.)
@@ -65,6 +73,136 @@ Every playbook must file a readability tax return. ansiblemetrics is the auditor
 High readability scores indicate more complex playbooks. Low scores indicate simpler playbooks.
 
 > **Remediation Integration:** Use ansiblemetrics output with the [ist-gray-iac-ansible](https://github.com/radon-h2020/opengap-agents/tree/main/ansible-manager/skills/ist-gray-iac-ansible) skill to automatically remediate complexity issues identified by the metrics.
+
+---
+
+## 🔒 Compliance Metrics: Catch Problems Before They Break
+
+**NEW in v0.6.0+** - Compliance metrics detect issues that will break your playbooks in future Ansible versions or represent current best practice violations.
+
+### Why Compliance Metrics Matter
+
+ansible-core 2.24 is removing **injected facts** - variables like `ansible_distribution`, `ansible_os_family` that were automatically available. Playbooks using these will **BREAK** after upgrade. Compliance metrics catch these issues before they cause production outages.
+
+### Compliance Categories
+
+| Category | Metrics | Severity | Purpose |
+|----------|---------|----------|---------|
+| **Deprecation** | 4 metrics | 🔴 BLOCKER / ⚠️ HIGH | Detect features removed in future Ansible versions |
+| **Best Practices** | 4 metrics | ⚠️ HIGH | Detect violations of current Ansible best practices |
+
+### Deprecation Compliance Metrics (Critical)
+
+These metrics detect usage of deprecated features that will break in ansible-core 2.24+:
+
+| Metric | What It Detects | Severity | Remediation |
+|--------|-----------------|----------|-------------|
+| `num_injected_fact_access` | Injected fact variables (`ansible_distribution`, `ansible_os_family`, etc.) | 🔴 BLOCKER | Use `ansible_facts['distribution']` instead |
+| `num_bare_include` | Bare `include:` statements (removed syntax) | 🔴 BLOCKER | Use `ansible.builtin.import_playbook`, `import_tasks`, or `include_tasks` |
+| `num_sudo_keywords` | Deprecated `sudo:` / `sudo_user:` keywords | 🔴 BLOCKER | Use `become:` and `become_user:` instead |
+| `num_state_latest` | `state: latest` in package modules | ⚠️ HIGH | Pin package versions explicitly |
+
+### Best Practice Metrics (High Priority)
+
+These metrics detect violations of current Ansible best practices:
+
+| Metric | What It Detects | Severity | Remediation |
+|--------|-----------------|----------|-------------|
+| `num_unquoted_modes` | Unquoted file modes (CVE-2020-1736) | ⚠️ HIGH | Quote modes: `mode: '0644'` |
+| `num_inline_service_restarts` | Service restarts in tasks (not handlers) | ⚠️ HIGH | Move to handlers, use `notify:` |
+| `num_business_logic_in_playbooks` | Complex logic in playbook pre_tasks/post_tasks | ⚠️ HIGH | Move logic to roles |
+| `num_blanket_ignore_errors` | `ignore_errors: yes` without `failed_when` | ⚠️ HIGH | Use `failed_when:` or `block`/`rescue`/`always` |
+
+### Compliance CLI Usage
+
+```bash
+# Check compliance for a single playbook
+ansible-metrics --compliance playbook.yml
+
+# Check only deprecation issues (BLOCKER for 2.24)
+ansible-metrics --compliance --compliance-category deprecation playbook.yml
+
+# Check only best practices
+ansible-metrics --compliance --compliance-category best-practices playbook.yml
+
+# Check directory of playbooks
+ansible-metrics --compliance playbooks/
+
+# CI/CD: Fail on any violation
+ansible-metrics --compliance --fail-on-violation playbook.yml
+
+# CI/CD: Fail only on BLOCKER severity
+ansible-metrics --compliance --fail-on-severity BLOCKER playbook.yml
+
+# CI/CD: Fail on HIGH or BLOCKER
+ansible-metrics --compliance --fail-on-severity HIGH playbook.yml
+```
+
+### Compliance Output Example
+
+```json
+{
+    "compliance": {
+        "num_injected_fact_access": 1,
+        "num_bare_include": 1,
+        "num_sudo_keywords": 1,
+        "num_state_latest": 1,
+        "num_unquoted_modes": 1,
+        "num_inline_service_restarts": 1,
+        "num_business_logic_in_playbooks": 0,
+        "num_blanket_ignore_errors": 1
+    },
+    "compliance_summary": {
+        "total_violations": 7,
+        "violations_by_severity": {
+            "BLOCKER": 3,
+            "HIGH": 4,
+            "MEDIUM": 0,
+            "LOW": 0
+        },
+        "violations": [
+            {
+                "metric": "num_injected_fact_access",
+                "count": 1,
+                "severity": "BLOCKER",
+                "remediation": "Replace with ansible_facts['fact_name']"
+            },
+            {
+                "metric": "num_bare_include",
+                "count": 1,
+                "severity": "BLOCKER",
+                "remediation": "Replace with ansible.builtin.import_playbook, import_tasks, or include_tasks"
+            }
+        ]
+    }
+}
+```
+
+### Compliance Exit Codes
+
+| Code | Meaning |
+|------|---------|
+| 0 | No violations found |
+| 1 | Violations found (with --fail-on-violation or --fail-on-severity) |
+
+### Compliance Python API
+
+```python
+from ansiblemetrics.metrics_extractor import extract_compliance
+
+script = """
+---
+- hosts: all
+  tasks:
+    - debug:
+        msg: "{{ ansible_distribution }}"
+"""
+
+# Get compliance metrics
+compliance = extract_compliance(script)
+print(compliance)
+# Output: {'num_injected_fact_access': 1, 'num_bare_include': 0, ...}
+```
 
 ---
 
@@ -100,7 +238,7 @@ This is isomorphic to Hofstadter's formal systems: the measurement apparatus aff
 
 ## 📈 Metrics Reference
 
-ansiblemetrics collects 58 metrics across your Ansible codebase. Here's the complete catalog:
+ansiblemetrics collects **66 metrics** across your Ansible codebase (58 existing + 8 new compliance). Here's the complete catalog:
 
 ### Playbook Metrics (50 total)
 
@@ -133,6 +271,20 @@ ansiblemetrics collects 58 metrics across your Ansible codebase. Here's the comp
 - `num_changed_when_failed_when`: Changed/failed when conditions
 - `num_become`: Tasks using privilege escalation
 - `num_authorized_key`: Authorized key tasks
+
+### Compliance Metrics (8 total - NEW!)
+
+**Deprecation Compliance:**
+- `num_injected_fact_access`: Injected fact variable usage (BLOCKER for 2.24)
+- `num_bare_include`: Bare include statements (BLOCKER)
+- `num_sudo_keywords`: Deprecated sudo/sudo_user keywords (BLOCKER)
+- `num_state_latest`: State latest usage in package modules (HIGH)
+
+**Best Practices:**
+- `num_unquoted_modes`: Unquoted file modes (HIGH - CVE-2020-1736)
+- `num_inline_service_restarts`: Inline service restarts (HIGH)
+- `num_business_logic_in_playbooks`: Complex logic in playbooks (HIGH)
+- `num_blanket_ignore_errors`: Blanket ignore_errors without failed_when (HIGH)
 
 ### Role Metrics (8 total)
 
@@ -194,12 +346,19 @@ ansible-metrics --include-breakdown playbook.yml
 
 # Process a directory of playbooks
 ansible-metrics --directory ./playbooks/ --output-dir ./reports/
+
+# NEW: Check compliance
+ansible-metrics --compliance playbook.yml
+
+# NEW: Check compliance and fail on violations (CI/CD)
+ansible-metrics --compliance --fail-on-violation playbook.yml
+ansible-metrics --compliance --fail-on-severity BLOCKER playbook.yml
 ```
 
 ### Python API
 
 ```python
-from ansiblemetrics.metrics_extractor import extract_all
+from ansiblemetrics.metrics_extractor import extract_all, extract_compliance
 from ansiblemetrics.playbook.readability_score import ReadabilityScore
 
 # Example playbook as a string
@@ -218,6 +377,10 @@ breakdown = ReadabilityScore(script).breakdown()
 
 print(f"Readability score: {score}")
 print(f"Breakdown: {breakdown}")
+
+# NEW: Check compliance
+compliance = extract_compliance(script)
+print(f"Compliance metrics: {compliance}")
 ```
 
 The `breakdown()` dict gives you the seven categories:
@@ -271,13 +434,17 @@ The workstation collection's `llm_suggestions.py` can use ansiblemetrics output 
 ```python
 # Example integration
 from ansiblemetrics.playbook.readability_score import ReadabilityScore
+from ansiblemetrics.metrics_extractor import extract_compliance
 from workstation.callback_utils.llm_engine import LLMEngine
 
 score = ReadabilityScore(playbook_content).count()
-if score > 75:
+compliance = extract_compliance(playbook_content)
+
+if score > 75 or any(v > 0 for v in compliance.values()):
     suggestions = LLMEngine.generate_refactoring_suggestions(
         playbook_content,
-        metrics_breakdown
+        metrics_breakdown,
+        compliance_issues
     )
 ```
 
@@ -299,6 +466,12 @@ if score > 75:
         print('Playbook readability too low!')
         exit(1)
     "
+
+# NEW: Compliance check in CI/CD
+- name: Check Ansible compliance
+  run: |
+    pip install ansiblemetrics
+    ansible-metrics --compliance --fail-on-severity BLOCKER playbooks/
 ```
 
 **4. Style Analysis Pipeline:**
@@ -308,6 +481,7 @@ The workstation collection's `llm_style.py` can use ansiblemetrics for style che
 ```python
 # Style checker using ansiblemetrics
 from ansiblemetrics.playbook.readability_score import ReadabilityScore
+from ansiblemetrics.metrics_extractor import extract_compliance
 
 def check_style(playbook_path):
     with open(playbook_path) as f:
@@ -315,12 +489,15 @@ def check_style(playbook_path):
     
     score = ReadabilityScore(content).count()
     breakdown = ReadabilityScore(content).breakdown()
+    compliance = extract_compliance(content)
     
     issues = []
     if breakdown['blocks'] > 10:
         issues.append(f"Too many blocks: {breakdown['blocks']}")
     if breakdown['conditionals'] > 5:
         issues.append(f"Too many conditionals: {breakdown['conditionals']}")
+    if compliance.get('num_injected_fact_access', 0) > 0:
+        issues.append("Uses deprecated injected facts")
     
     return issues
 ```
@@ -331,13 +508,14 @@ def check_style(playbook_path):
 
 > **The Yellow Brick Road to Metricville:** This roadmap is paved with good intentions. ansiblemetrics is the scarecrow measuring how much straw is in your playbook.
 
-### Current State (v0.6.0)
+### Current State (v0.6.0+)
 
 ansiblemetrics is a mature static analysis tool that:
-- ✅ Measures 58 metrics across playbooks and roles
+- ✅ Measures 66 metrics across playbooks and roles (58 + 8 new compliance)
 - ✅ Provides FQCN awareness for Ansible 2.18+
 - ✅ Supports recursive traversal with cycle detection
 - ✅ Offers both CLI and Python interfaces
+- ✅ **NEW:** Compliance metrics for deprecation and best practices
 - ✅ Integrates with the workstation collection's LLM tools
 
 ### Future Work (The Roadmap)
@@ -372,6 +550,13 @@ Though then you'd need a definition of "good" and now we're in NLP territory and
 
 Per-task readability scores, surfaced in the CLI, might actually change behavior. Or might just give people another number to ignore. Hard to say.
 
+**Phase 6: Pattern Compliance Metrics** *(NEW!)*
+
+> Implement Category 3 metrics from NEW_METRICS_PROPOSAL.md:
+> - `num_untagged_tasks` - Tasks without tags (Pattern 2 compliance)
+> - `num_dead_handlers` - Handlers never notified (Pattern 5 compliance)
+> - `num_feature_flag_dialect_violations` - Inconsistent feature flag syntax (Pattern 4 compliance)
+
 ### The Roadmap Paradox
 
 > **Strange Loop:** The roadmap is a recursive function that calls itself with decreasing returns. Each phase spawns three more ideas, which spawn three more, ad infinitum.
@@ -388,6 +573,7 @@ This is the Gödelian incompleteness of tool development: the tool can measure c
 - AST-based metrics
 - Structural hygiene of roles
 - FQCN compliance (Ansible 2.18+)
+- **NEW:** Compliance with current best practices and deprecation warnings
 
 ### What It Doesn't Measure
 
@@ -408,6 +594,8 @@ The metric weights feel arbitrary because they are. The tool provides a number t
 ### Validation Status
 
 None of the metrics have been validated against actual readability outcomes, maintainability studies, or debugging difficulty. They're based on intuition at 2pm on a Tuesday.
+
+**NEW:** Compliance metrics are based on official Ansible documentation and deprecation warnings from ansible-core 2.19-2.24 porting guides.
 
 ---
 
@@ -448,6 +636,18 @@ None of the metrics have been validated against actual readability outcomes, mai
 
 **A:** Yes! See the [Integration with the Ansible Ecosystem](#-integration-with-the-ansible-ecosystem) section for examples.
 
+### **Q: What are compliance metrics?**
+
+**A:** Compliance metrics detect issues that will break your playbooks in future Ansible versions (deprecation) or represent current best practice violations. They help you catch problems before they cause production outages.
+
+### **Q: How do I fix compliance violations?**
+
+**A:** Each compliance metric includes remediation guidance in its output. See the [Compliance Metrics](#-compliance-metrics-catch-problems-before-they-break) section for details.
+
+### **Q: What's the difference between deprecation and best practice metrics?**
+
+**A:** Deprecation metrics detect features that will be removed in future Ansible versions (BLOCKER severity). Best practice metrics detect violations of current recommendations (HIGH severity). Both should be fixed, but deprecation issues are more urgent.
+
 ---
 
 ## 📚 Academic Citation
@@ -475,6 +675,9 @@ If you use ansiblemetrics in academic work, please cite:
 
 - **Changelog:** [CHANGELOG.md](CHANGELOG.md)
 - **Documentation:** [docs/source/](docs/source/)
+- **Implementation Summary:** [IMPLEMENTATION_SUMMARY.md](IMPLEMENTATION_SUMMARY.md)
+- **New Metrics Proposal:** [NEW_METRICS_PROPOSAL.md](NEW_METRICS_PROPOSAL.md)
+- **Documentation Improvements:** [DOCUMENTATION_IMPROVEMENTS.md](DOCUMENTATION_IMPROVEMENTS.md)
 - **PyPI:** [https://pypi.org/project/ansiblemetrics/](https://pypi.org/project/ansiblemetrics/)
 - **GitHub:** [https://github.com/radon-h2020/radon-ansible-metrics](https://github.com/radon-h2020/radon-ansible-metrics)
 
@@ -488,6 +691,8 @@ ansiblemetrics is your Ansible playbook's financial audit. It measures syntactic
 - ✅ Identify maintenance debt in IaC
 - ✅ Present metrics to stakeholders
 - ✅ Sleep better at night (maybe)
+- ✅ **NEW:** Catch deprecation issues before ansible-core upgrades break your playbooks
+- ✅ **NEW:** Enforce current Ansible best practices
 
 It's not perfect. The metrics are arbitrary. The weights feel made up. But it complements intuition rather than replaces it. Sometimes the data confirms what you already knew. Sometimes it surprises you. 
 

@@ -12,7 +12,7 @@ from typing import Any
 
 import yaml
 
-from ansiblemetrics.metrics_extractor import extract_all, extract_role
+from ansiblemetrics.metrics_extractor import extract_all, extract_compliance, extract_role
 from ansiblemetrics.recursive_extractor import extract_recursive
 
 __all__ = [
@@ -30,6 +30,33 @@ logger = logging.getLogger(__name__)
 VERSION = "0.6.0"
 _ROLE_SUBDIRS = ("tasks", "handlers", "meta", "defaults", "vars")
 _YAML_EXTENSIONS = (".yml", ".yaml")
+
+# Severity levels for compliance metrics
+COMPLIANCE_SEVERITY = {
+    "num_injected_fact_access": "BLOCKER",
+    "num_bare_include": "BLOCKER",
+    "num_sudo_keywords": "BLOCKER",
+    "num_state_latest": "HIGH",
+    "num_unquoted_modes": "HIGH",
+    "num_inline_service_restarts": "HIGH",
+    "num_business_logic_in_playbooks": "HIGH",
+    "num_blanket_ignore_errors": "HIGH",
+}
+
+# Remediation guidance for compliance metrics
+COMPLIANCE_REMEDIATION = {
+    "num_injected_fact_access": "Replace with ansible_facts['fact_name']",
+    "num_bare_include": "Replace with ansible.builtin.import_playbook, import_tasks, or include_tasks",
+    "num_sudo_keywords": "Replace with become: and become_user:",
+    "num_state_latest": "Pin package versions explicitly",
+    "num_unquoted_modes": "Quote file modes: mode: '0644'",
+    "num_inline_service_restarts": "Move to handlers and use notify:",
+    "num_business_logic_in_playbooks": "Move logic to roles",
+    "num_blanket_ignore_errors": "Use failed_when: or block/rescue/always instead",
+}
+
+# Known compliance metric names
+COMPLIANCE_METRIC_NAMES = set(COMPLIANCE_SEVERITY.keys())
 
 
 def get_parser() -> argparse.ArgumentParser:
@@ -73,6 +100,31 @@ def get_parser() -> argparse.ArgumentParser:
         action="version",
         version=f"%(prog)s {VERSION}",
     )
+    
+    # Compliance checking flags
+    parser.add_argument(
+        "--compliance",
+        action="store_true",
+        help="run compliance metrics only (deprecation and best practices)",
+    )
+    parser.add_argument(
+        "--compliance-category",
+        choices=["deprecation", "best-practices", "all"],
+        default="all",
+        help="filter compliance metrics by category (default: all)",
+    )
+    parser.add_argument(
+        "--fail-on-violation",
+        action="store_true",
+        help="exit with code 1 if any compliance violations are found",
+    )
+    parser.add_argument(
+        "--fail-on-severity",
+        choices=["BLOCKER", "HIGH", "MEDIUM", "LOW"],
+        default=None,
+        help="exit with code 1 if violations of this severity or higher are found",
+    )
+    
     return parser
 
 
@@ -181,6 +233,93 @@ def _emit_result(
         _print_result(payload, args.format, csv_record)
 
 
+def _get_compliance_category_metrics(category: str) -> list[str]:
+    """Get list of compliance metrics for a given category."""
+    deprecation_metrics = [
+        "num_injected_fact_access",
+        "num_bare_include",
+        "num_sudo_keywords",
+        "num_state_latest",
+    ]
+    best_practices_metrics = [
+        "num_unquoted_modes",
+        "num_inline_service_restarts",
+        "num_business_logic_in_playbooks",
+        "num_blanket_ignore_errors",
+    ]
+    
+    if category == "deprecation":
+        return deprecation_metrics
+    elif category == "best-practices":
+        return best_practices_metrics
+    else:
+        return deprecation_metrics + best_practices_metrics
+
+
+def _filter_compliance_metrics(metrics: dict[str, Any], category: str) -> dict[str, Any]:
+    """Filter compliance metrics by category."""
+    allowed_metrics = _get_compliance_category_metrics(category)
+    return {k: v for k, v in metrics.items() if k in allowed_metrics}
+
+
+def _get_compliance_metric_values(metrics: dict[str, Any]) -> dict[str, int]:
+    """Extract only compliance metric values from a dict that may contain other keys."""
+    return {k: v for k, v in metrics.items() if k in COMPLIANCE_METRIC_NAMES}
+
+
+def _has_violations(metrics: dict[str, Any], severity_threshold: str | None = None) -> bool:
+    """Check if there are any compliance violations above the threshold."""
+    # Extract only compliance metrics
+    compliance_metrics = _get_compliance_metric_values(metrics)
+    
+    if not compliance_metrics:
+        return False
+    
+    # Define severity hierarchy (lower number = higher severity)
+    severity_order = {"BLOCKER": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3}
+    
+    for metric, value in compliance_metrics.items():
+        if value and int(value) > 0:  # There's a violation
+            metric_severity = COMPLIANCE_SEVERITY.get(metric, "MEDIUM")
+            
+            if severity_threshold is None:
+                return True
+            
+            # Check if this violation meets the threshold
+            metric_severity_val = severity_order.get(metric_severity, 2)
+            threshold_val = severity_order.get(severity_threshold, 2)
+            
+            if metric_severity_val <= threshold_val:
+                return True
+    
+    return False
+
+
+def _add_compliance_summary(metrics: dict[str, Any]) -> dict[str, Any]:
+    """Add summary information to compliance metrics."""
+    # Extract only compliance metrics
+    compliance_metrics = _get_compliance_metric_values(metrics)
+    violations = {k: v for k, v in compliance_metrics.items() if v and int(v) > 0}
+    
+    summary = {
+        "total_violations": len(violations),
+        "violations_by_severity": {"BLOCKER": 0, "HIGH": 0, "MEDIUM": 0, "LOW": 0},
+        "violations": [],
+    }
+    
+    for metric, value in violations.items():
+        severity = COMPLIANCE_SEVERITY.get(metric, "MEDIUM")
+        summary["violations_by_severity"][severity] += int(value)
+        summary["violations"].append({
+            "metric": metric,
+            "count": int(value),
+            "severity": severity,
+            "remediation": COMPLIANCE_REMEDIATION.get(metric, ""),
+        })
+    
+    return {"compliance": compliance_metrics, "compliance_summary": summary}
+
+
 def _run_role(args: argparse.Namespace) -> None:
     """Extract and emit role-level metrics."""
     metrics: dict[str, Any] = dict(extract_role(args.src))
@@ -201,11 +340,73 @@ def _run_recursive(args: argparse.Namespace) -> None:
     _emit_result(result, args, csv_record=result["aggregated"])
 
 
+def _run_compliance(args: argparse.Namespace) -> None:
+    """Extract and emit compliance metrics."""
+    scripts = load_source(args.src)
+    
+    all_results: list[dict[str, Any]] = []
+    has_violations = False
+    
+    for file_path, script in scripts.items():
+        try:
+            metrics = extract_compliance(script)
+            
+            # Filter by category if specified
+            if args.compliance_category != "all":
+                metrics = _filter_compliance_metrics(metrics, args.compliance_category)
+            
+            # Add file path
+            metrics["filepath"] = file_path
+            
+            # Check for violations
+            if _has_violations(metrics, args.fail_on_severity):
+                has_violations = True
+            
+            # Add summary
+            result_with_summary = _add_compliance_summary(metrics)
+            
+            if args.omit_zero_metrics:
+                # Filter out zero metrics but keep summary
+                filtered_metrics = _filter_zero_metrics(metrics)
+                result_with_summary["compliance"] = _get_compliance_metric_values(filtered_metrics)
+            
+            all_results.append(result_with_summary)
+            
+        except yaml.YAMLError:
+            print(f"\033[91m{file_path} is not a valid YAML.\033[0m")
+        except (OSError, TypeError, ValueError) as exc:
+            logger.error("Failed processing %s: %s", file_path, exc)
+            print(f"An error has occurred: {exc}")
+    
+    # Emit results
+    if len(all_results) == 1:
+        # Single file - emit directly
+        _emit_result(all_results[0], args)
+    else:
+        # Multiple files - emit aggregated result
+        aggregated = {
+            "files": all_results,
+            "total_violations": sum(
+                r.get("compliance_summary", {}).get("total_violations", 0)
+                for r in all_results
+            ),
+        }
+        _emit_result(aggregated, args)
+    
+    # Exit with error code if violations found and flag is set
+    if has_violations and (args.fail_on_violation or args.fail_on_severity):
+        import sys
+        sys.exit(1)
+
+
 def _run_scripts(args: argparse.Namespace) -> None:
     """Extract and emit metrics for a single file or directory of YAML scripts."""
     scripts = load_source(args.src)
     for file_path, script in scripts.items():
         try:
+            if args.compliance:
+                # Handle compliance separately
+                continue
             metrics = extract_all(script)
             metrics["filepath"] = file_path
             if args.omit_zero_metrics:
@@ -228,6 +429,8 @@ def cli() -> None:
             _run_recursive(args)
         elif args.role or _is_role_directory(src_path):
             _run_role(args)
+        elif args.compliance:
+            _run_compliance(args)
         else:
             _run_scripts(args)
     except (
