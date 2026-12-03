@@ -60,7 +60,21 @@ from ansiblemetrics.playbook.num_uri import NumUri
 from ansiblemetrics.playbook.num_vars import NumVars
 from ansiblemetrics.playbook.readability_score import ReadabilityScore
 
-__all__ = ["general_metrics", "playbook_metrics"]
+# Compliance metrics (Category 1 and 2)
+from ansiblemetrics.compliance.num_bare_include import NumBareInclude
+from ansiblemetrics.compliance.num_blanket_ignore_errors import NumBlanketIgnoreErrors
+from ansiblemetrics.compliance.num_business_logic_in_playbooks import (
+    NumBusinessLogicInPlaybooks,
+)
+from ansiblemetrics.compliance.num_injected_fact_access import NumInjectedFactAccess
+from ansiblemetrics.compliance.num_inline_service_restarts import (
+    NumInlineServiceRestarts,
+)
+from ansiblemetrics.compliance.num_state_latest import NumStateLatest
+from ansiblemetrics.compliance.num_sudo_keywords import NumSudoKeywords
+from ansiblemetrics.compliance.num_unquoted_modes import NumUnquotedModes
+
+__all__ = ["general_metrics", "playbook_metrics", "compliance_metrics"]
 
 general_metrics: dict[str, type[Any]] = {
     "lines_code": LinesCode,
@@ -116,4 +130,18 @@ playbook_metrics: dict[str, type[Any]] = {
     "num_uri": NumUri,
     "num_vars": NumVars,
     "readability_score": ReadabilityScore,
+}
+
+# Compliance metrics (Category 1: Deprecation + Category 2: Best Practices)
+compliance_metrics: dict[str, type[Any]] = {
+    # Category 1: Deprecation Compliance (Critical for ansible-core 2.24)
+    "num_injected_fact_access": NumInjectedFactAccess,
+    "num_bare_include": NumBareInclude,
+    "num_sudo_keywords": NumSudoKeywords,
+    "num_state_latest": NumStateLatest,
+    # Category 2: Current Best Practices (HIGH)
+    "num_unquoted_modes": NumUnquotedModes,
+    "num_inline_service_restarts": NumInlineServiceRestarts,
+    "num_business_logic_in_playbooks": NumBusinessLogicInPlaybooks,
+    "num_blanket_ignore_errors": NumBlanketIgnoreErrors,
 }

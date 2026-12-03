@@ -4,7 +4,7 @@ Quick Start
 Requirements
 ************
 
-AnsibleMetrics ``0.5.0`` requires Python ``>=3.10``.
+AnsibleMetrics ``0.6.0`` requires Python ``>=3.10``.
 
 Installation
 ************

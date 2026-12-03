@@ -2,9 +2,9 @@
 
 ## Purpose and Scope
 
-**AnsibleMetrics** (`ansiblemetrics` **0.5.0**, requires **Python >=3.10**) is a Python-based static source code analyzer for Ansible blueprints. It inspects Ansible YAML playbooks, tasks files, and role directories to extract source-level, role-level, and recursive dependency metrics.
+**AnsibleMetrics** (`ansiblemetrics` **0.6.0**, requires **Python >=3.10**) is a Python-based static source code analyzer for Ansible blueprints. It inspects Ansible YAML playbooks, tasks files, and role directories to extract source-level, role-level, and recursive dependency metrics.
 
-Version `0.5.0` provides:
+Version `0.6.0` provides:
 
 - **50 source code metrics**: **11 general metrics** (language-agnostic YAML/text characteristics) and **39 playbook metrics** (Ansible-specific constructs and patterns).
 - **8 role-level metrics**: structural and variable-hygiene metrics for Ansible role directories via `extract_role` (delegating to `RoleMetrics` / `extract_role_metrics`).
@@ -29,7 +29,7 @@ pip install .
 
 ## Architecture / Component Inventory
 
-AnsibleMetrics `0.5.0` organizes its measurement logic into 50 source-level metric classes (11 general and 39 playbook metrics), 8 role-level metrics, and three extraction and CLI entry-point modules.
+AnsibleMetrics `0.6.0` organizes its measurement logic into 50 source-level metric classes (11 general and 39 playbook metrics), 8 role-level metrics, and three extraction and CLI entry-point modules.
 
 ### General Metrics (11)
 
@@ -110,7 +110,7 @@ Those 8 role-level metrics are implemented in `ansiblemetrics.role.role_metrics`
 
 - `ansiblemetrics.metrics_extractor`: exports `extract_all` and `extract_role` (`__all__ = ["extract_all", "extract_role"]`).
 - `ansiblemetrics.recursive_extractor`: exports `extract_recursive`.
-- `ansiblemetrics.command_line`: implements the `ansible-metrics` CLI (`VERSION = "0.5.0"`).
+- `ansiblemetrics.command_line`: implements the `ansible-metrics` CLI (`VERSION = "0.6.0"`).
 
 ## Interfaces (CLI and Python API)
 
@@ -169,7 +169,7 @@ Recursively analyze a playbook and its local imports/includes/roles, saving as C
 ansible-metrics -r path/to/playbook.yml --format csv --dest report.csv
 ```
 
-Check the installed version (`0.5.0`):
+Check the installed version (`0.6.0`):
 
 ```bash
 ansible-metrics --version

@@ -6,7 +6,7 @@
 Welcome to the AnsibleMetrics documentation!
 ============================================
 
-**AnsibleMetrics** (v0.5.0, Python ``>=3.10``) is a Python-based static source code measurement tool to characterize Infrastructure-as-Code.
+**AnsibleMetrics** (v0.6.0, Python ``>=3.10``) is a Python-based static source code measurement tool to characterize Infrastructure-as-Code.
 It helps quantify the characteristics of infrastructure code to support DevOps engineers when maintaining and evolving it.
 It currently supports 50 source code metrics (11 general metrics and 39 playbook metrics), 8 role-level metrics, and recursive traversal across imported playbooks, included/imported tasks, and local roles. Callers can compute custom ratios or composite indicators externally from the returned metric dictionary.
 

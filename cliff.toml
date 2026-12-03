@@ -1,0 +1,14 @@
+[changelog]
+header = ""
+body = '''
+{% if version %}
+### {{ version }}{% if date %} - {{ date }}{% endif %}
+{% endif %}
+{% for commit in commits %}
+- {{ commit.message }}{% if commit.commit_hash %} (`{{ commit.commit_hash | trunc(length=7, end="") }}`){% endif %}
+{% endfor %}
+'''
+footer = "\n"
+
+[git]
+conventional_commits = false
