@@ -27,7 +27,7 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 _ROLE_SUBDIRS = ("tasks", "handlers", "meta", "defaults", "vars")
 _YAML_EXTENSIONS = (".yml", ".yaml")
 

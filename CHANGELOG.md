@@ -1,4 +1,21 @@
-### 0.5.0 (Latest)
+
+### 0.6.0
+
+
+- 🔧 chore: modernize Python packaging to PEP 621 with uv lockfile
+
+- ✨ feat: update Ansible Core 2.18+ registries and FQCN helpers
+
+- ✨ feat: support FQCNs in existing metrics and drop obsolete num_includes
+
+- ✨ feat: add FQCN, security, and AST readability metrics
+
+- ✨ feat: add role hygiene metrics, recursive traversal, and CLI updates
+
+- 📝 docs: update README, CHANGELOG, and modernization goal artifacts
+
+- 📝 docs: update README, Sphinx docs, and .gitignore for v0.5.0
+### 0.5.0
 - Modernized for Python >= 3.10 (PEP 621 `pyproject.toml`) and Ansible Core 2.18+:
   * Added FQCN-aware module/keyword normalization (`ansible.builtin.*`, collection FQCNs, legacy short names).
   * Added best-practice & security metrics: `num_non_fqcn_modules`, `num_no_log`, `num_changed_when_failed_when`, `num_become`.

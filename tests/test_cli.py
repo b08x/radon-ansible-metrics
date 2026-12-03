@@ -130,7 +130,7 @@ def test_cli_role_directory_reporting(
 
 def test_cli_version_is_bumped() -> None:
     """CLI VERSION reflects modernized release."""
-    assert VERSION >= "0.5.0"
+    assert VERSION >= "0.6.0"
 
 
 def test_cli_directory_and_dest_json_csv(
